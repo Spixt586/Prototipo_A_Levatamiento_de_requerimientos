@@ -1,15 +1,29 @@
 import { useState } from 'react';
 
-export default function Login({ onEntrar }) {
+export default function Login({ onEntrar, clientes }) {
   const [rol, setRol] = useState('cliente');
+  const [clientId, setClientId] = useState(clientes[0]?.id || 1);
   const [correo, setCorreo] = useState('hector@energygym.ec');
   const [clave, setClave] = useState('123456');
   const [error, setError] = useState('');
 
   function elegirRol(nuevo) {
     setRol(nuevo);
-    if (nuevo === 'cliente') setCorreo('hector@energygym.ec');
-    else setCorreo('entrenador@energygym.ec');
+    if (nuevo === 'cliente') {
+      const c = clientes.find(x => x.id === Number(clientId)) || clientes[0];
+      setCorreo(c ? `${c.nombre.toLowerCase()}@energygym.ec` : 'hector@energygym.ec');
+    } else {
+      setCorreo('entrenador@energygym.ec');
+    }
+  }
+
+  function cambiarCliente(id) {
+    const numId = Number(id);
+    setClientId(numId);
+    const c = clientes.find(x => x.id === numId);
+    if (c) {
+      setCorreo(`${c.nombre.toLowerCase()}@energygym.ec`);
+    }
   }
 
   function enviar(e) {
@@ -18,7 +32,7 @@ export default function Login({ onEntrar }) {
       setError('Escribe un correo válido y una clave de mínimo 4 caracteres.');
       return;
     }
-    onEntrar({ rol });
+    onEntrar({ rol, clientId: Number(clientId), correo });
   }
 
   return (
@@ -30,6 +44,16 @@ export default function Login({ onEntrar }) {
         <button className={rol === 'entrenador' ? 'activo' : ''} onClick={() => elegirRol('entrenador')}>Soy entrenador</button>
       </div>
       <form onSubmit={enviar}>
+        {rol === 'cliente' && (
+          <>
+            <label>Seleccionar Cliente</label>
+            <select value={clientId} onChange={(e) => cambiarCliente(e.target.value)}>
+              {clientes.map(c => (
+                <option key={c.id} value={c.id}>{c.nombre} - {c.objetivo}</option>
+              ))}
+            </select>
+          </>
+        )}
         <label>Correo</label>
         <input value={correo} onChange={(e) => setCorreo(e.target.value)} />
         <label>Clave</label>
@@ -37,7 +61,7 @@ export default function Login({ onEntrar }) {
         {error && <p className="error">{error}</p>}
         <button className="prim" type="submit">Entrar</button>
       </form>
-      <p className="muted">Prototipo: la sesión es simulada y los datos son de ejemplo.</p>
+      <p className="muted" style={{ marginTop: '16px', fontSize: '13px' }}>Prototipo: sesión simulada con datos persistentes.</p>
     </div>
   );
 }

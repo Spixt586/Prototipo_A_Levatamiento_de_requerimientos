@@ -1,0 +1,13 @@
+{
+  "name": "energy-gym-workspace",
+  "private": true,
+  "workspaces": [
+    "energy-gym"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=energy-gym-prototipo",
+    "build": "npm run build --workspace=energy-gym-prototipo",
+    "preview": "npm run preview --workspace=energy-gym-prototipo",
+    "lint": "npm run build --workspace=energy-gym-prototipo"
+  }
+}

@@ -1,12 +1,21 @@
 import { useState } from 'react';
-import { ejercicios, recetas } from './data.js';
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-const COMIDAS = ['Desayuno', 'Almuerzo', 'Merienda'];
+const DIAS_ORDER = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const COMIDAS = ['Desayuno', 'Almuerzo', 'Merienda', 'Cena', 'Colación'];
 
-function buscarEjercicio(id) {
+export function ordenarRutina(rutina) {
+  if (!rutina) return [];
+  return [...rutina].sort((a, b) => {
+    const idxA = DIAS_ORDER.indexOf(a.dia);
+    const idxB = DIAS_ORDER.indexOf(b.dia);
+    return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
+  });
+}
+
+function buscarEjercicio(id, ejercicios) {
   for (let i = 0; i < ejercicios.length; i++) {
-    if (ejercicios[i].id === id) return ejercicios[i];
+    if (ejercicios[i].id === Number(id)) return ejercicios[i];
   }
   return null;
 }
@@ -47,7 +56,7 @@ export function Grafico({ medidas, campo, titulo, unidad, color }) {
     <div className="card">
       <div className="fila">
         <strong>{titulo}</strong>
-        <span>{ultimo} {unidad} <small>({delta > 0 ? '+' : ''}{delta} desde el inicio)</small></span>
+        <span>{ultimo} {unidad} <small>({delta > 0 ? '+' : ''}{delta} desde inicio)</small></span>
       </div>
       <svg viewBox={'0 0 ' + w + ' ' + h}>
         <polyline points={puntos.join(' ')} fill="none" stroke={color} strokeWidth="3" />
@@ -62,13 +71,13 @@ export function Progreso({ cliente, actualizar }) {
   const [grasa, setGrasa] = useState('');
   const [musculo, setMusculo] = useState('');
   const [error, setError] = useState('');
-  const m = cliente.medidas;
+  const m = cliente.medidas || [];
 
   function guardar(e) {
     e.preventDefault();
     const p = parseFloat(peso), g = parseFloat(grasa), mu = parseFloat(musculo);
     if (isNaN(p) || isNaN(g) || isNaN(mu)) {
-      setError('Completa peso, grasa y músculo con números.');
+      setError('Completa peso, grasa y músculo con números válidos.');
       return;
     }
     const nueva = { fecha: new Date().toISOString().slice(0, 10), peso: p, grasa: g, musculo: mu };
@@ -81,17 +90,17 @@ export function Progreso({ cliente, actualizar }) {
     historial.push(
       <div className="fila item" key={i}>
         <span>{m[i].fecha}</span>
-        <span>{m[i].peso} kg · {m[i].grasa} % grasa · {m[i].musculo} % músculo</span>
+        <span>{m[i].peso} kg · {m[i].grasa}% grasa · {m[i].musculo}% músculo</span>
       </div>
     );
   }
 
   return (
     <div>
-      {m.length === 0 && <p className="muted">Aún no hay medidas. Registra la primera para empezar a ver tu evolución.</p>}
-      <Grafico medidas={m} campo="peso" titulo="Peso" unidad="kg" color="#FF5A1F" />
-      <Grafico medidas={m} campo="grasa" titulo="Grasa" unidad="%" color="#C2362B" />
-      <Grafico medidas={m} campo="musculo" titulo="Músculo" unidad="%" color="#1F7A6D" />
+      {m.length === 0 && <p className="muted">Aún no hay medidas registradas.</p>}
+      <Grafico medidas={m} campo="peso" titulo="Peso" unidad="kg" color="#C0091E" />
+      <Grafico medidas={m} campo="grasa" titulo="Grasa" unidad="%" color="#453831" />
+      <Grafico medidas={m} campo="musculo" titulo="Músculo" unidad="%" color="#000000" />
       <form className="card" onSubmit={guardar}>
         <strong>Registrar nuevas medidas</strong>
         <div className="trio">
@@ -108,65 +117,77 @@ export function Progreso({ cliente, actualizar }) {
   );
 }
 
-export function Rutina({ cliente, actualizar, editable }) {
-  const rutina = cliente.rutina;
-  const [dia, setDia] = useState(rutina.length > 0 ? rutina[0].dia : '');
-  const [ej, setEj] = useState(1);
+export function Rutina({ cliente, actualizar, editable, ejercicios }) {
+  const rutina = ordenarRutina(cliente.rutina || []);
+  const [dia, setDia] = useState(() => rutina.length > 0 ? rutina[0].dia : 'Lunes');
+  const [ej, setEj] = useState(ejercicios[0]?.id || 1);
   const [series, setSeries] = useState(3);
   const [reps, setReps] = useState(12);
   const [abierto, setAbierto] = useState(-1);
 
-  let actual = null;
-  let pos = -1;
-  for (let i = 0; i < rutina.length; i++) {
-    if (rutina[i].dia === dia) { actual = rutina[i]; pos = i; }
-  }
+  const activeDia = rutina.find(r => r.dia === dia) ? dia : (rutina[0]?.dia || '');
+  let actual = rutina.find(r => r.dia === activeDia) || null;
+  let pos = rutina.findIndex(r => r.dia === activeDia);
 
   function copiar() {
-    const c = [];
-    for (let i = 0; i < rutina.length; i++) c.push({ dia: rutina[i].dia, items: [...rutina[i].items] });
-    return c;
+    return rutina.map(r => ({ dia: r.dia, items: [...r.items] }));
   }
 
   function agregarDia(nombre) {
     if (!nombre) return;
-    for (let i = 0; i < rutina.length; i++) {
-      if (rutina[i].dia === nombre) { setDia(nombre); return; }
+    let c = copiar();
+    const existe = c.find(r => r.dia === nombre);
+    if (!existe) {
+      c.push({ dia: nombre, items: [] });
+      c = ordenarRutina(c);
     }
-    const c = copiar();
-    c.push({ dia: nombre, items: [] });
     actualizar(cliente.id, { rutina: c });
     setDia(nombre);
   }
 
+  function eliminarDia(nombreDia) {
+    let c = copiar().filter(r => r.dia !== nombreDia);
+    actualizar(cliente.id, { rutina: ordenarRutina(c) });
+    if (c.length > 0) setDia(c[0].dia);
+    else setDia('');
+  }
+
   function agregarEjercicio() {
     if (pos < 0) return;
-    const c = copiar();
+    let c = copiar();
     c[pos].items.push({ ej: Number(ej), series: Number(series), reps: Number(reps) });
-    actualizar(cliente.id, { rutina: c });
+    actualizar(cliente.id, { rutina: ordenarRutina(c) });
   }
 
   function quitar(indice) {
-    const c = copiar();
-    const resto = [];
-    for (let k = 0; k < c[pos].items.length; k++) {
-      if (k !== indice) resto.push(c[pos].items[k]);
+    let c = copiar();
+    if (pos >= 0) {
+      c[pos].items = c[pos].items.filter((_, k) => k !== indice);
+      actualizar(cliente.id, { rutina: ordenarRutina(c) });
     }
-    c[pos].items = resto;
-    actualizar(cliente.id, { rutina: c });
   }
 
-  const dias = [];
-  for (let i = 0; i < rutina.length; i++) dias.push(rutina[i].dia);
+  const diasNombres = rutina.map(r => r.dia);
+  const opcionesEj = ejercicios.map(e => (
+    <option key={e.id} value={e.id}>{e.nombre} ({e.grupo})</option>
+  ));
+
+  const opcionesDia = [<option key="x" value="">Agregar día...</option>];
+  for (let i = 0; i < DIAS.length; i++) {
+    if (!rutina.some(r => r.dia === DIAS[i])) {
+      opcionesDia.push(<option key={DIAS[i]} value={DIAS[i]}>{DIAS[i]}</option>);
+    }
+  }
 
   const lista = [];
   if (actual) {
     for (let i = 0; i < actual.items.length; i++) {
       const it = actual.items[i];
-      const info = buscarEjercicio(it.ej);
+      const info = buscarEjercicio(it.ej, ejercicios);
+      if (!info) continue;
       lista.push(
         <div className="card" key={i}>
-          <div className="fila" onClick={() => setAbierto(abierto === i ? -1 : i)}>
+          <div className="fila" onClick={() => setAbierto(abierto === i ? -1 : i)} style={{ cursor: 'pointer' }}>
             <strong>{info.nombre}</strong>
             <span>{it.series} x {it.reps}</span>
           </div>
@@ -178,30 +199,41 @@ export function Rutina({ cliente, actualizar, editable }) {
     }
   }
 
-  const opcionesEj = [];
-  for (let i = 0; i < ejercicios.length; i++) {
-    opcionesEj.push(<option key={ejercicios[i].id} value={ejercicios[i].id}>{ejercicios[i].nombre}</option>);
-  }
-  const opcionesDia = [<option key="x" value="">Agregar día...</option>];
-  for (let i = 0; i < DIAS.length; i++) opcionesDia.push(<option key={DIAS[i]} value={DIAS[i]}>{DIAS[i]}</option>);
-
   return (
     <div>
       {rutina.length === 0 && <p className="muted">{editable ? 'Este cliente aún no tiene rutina. Agrega un día para empezar.' : 'Tu entrenador aún no te asignó una rutina.'}</p>}
-      <Nav tabs={dias} actual={dia} onCambiar={setDia} clase="subtabs" />
+      {diasNombres.length > 0 && <Nav tabs={diasNombres} actual={activeDia} onCambiar={setDia} clase="subtabs" />}
+      
+      {editable && actual && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
+          <button className="link" style={{ fontSize: '13px', color: '#C0091E' }} onClick={() => eliminarDia(activeDia)}>
+            Eliminar día {activeDia}
+          </button>
+        </div>
+      )}
+
       {actual && actual.items.length === 0 && <p className="muted">Este día no tiene ejercicios todavía.</p>}
       {lista}
+
       {editable && (
-        <div className="card">
+        <div className="card" style={{ marginTop: '16px' }}>
+          <label>Agregar día de entrenamiento</label>
           <select value="" onChange={(e) => agregarDia(e.target.value)}>{opcionesDia}</select>
           {pos >= 0 && (
-            <div>
+            <div style={{ marginTop: '12px', borderTop: '1px solid var(--gris-azulado)', paddingTop: '10px' }}>
+              <label>Ejercicio</label>
               <select value={ej} onChange={(e) => setEj(e.target.value)}>{opcionesEj}</select>
               <div className="trio">
-                <input type="number" min="1" value={series} onChange={(e) => setSeries(e.target.value)} />
-                <input type="number" min="1" value={reps} onChange={(e) => setReps(e.target.value)} />
+                <div>
+                  <label>Series</label>
+                  <input type="number" min="1" value={series} onChange={(e) => setSeries(e.target.value)} />
+                </div>
+                <div>
+                  <label>Reps</label>
+                  <input type="number" min="1" value={reps} onChange={(e) => setReps(e.target.value)} />
+                </div>
               </div>
-              <button className="prim" onClick={agregarEjercicio}>Agregar ejercicio</button>
+              <button className="prim" onClick={agregarEjercicio}>Agregar ejercicio al día</button>
             </div>
           )}
         </div>
@@ -210,33 +242,101 @@ export function Rutina({ cliente, actualizar, editable }) {
   );
 }
 
-export function Recetas({ cliente, actualizar, editable }) {
+export function Recetas({ cliente, actualizar, editable, recetas, agregarReceta }) {
   const [tipo, setTipo] = useState('Desayuno');
   const [abierta, setAbierta] = useState(0);
-  const lista = [];
 
-  for (let i = 0; i < recetas.length; i++) {
-    const r = recetas[i];
-    if (r.tipo !== tipo) continue;
+  // Form states for creating a new recipe/dish
+  const [nombrePlato, setNombrePlato] = useState('');
+  const [ingredientesPlato, setIngredientesPlato] = useState('');
+  const [pasosPlato, setPasosPlato] = useState('');
+  const [errorPlato, setErrorPlato] = useState('');
+
+  // Normalize client plan: support array of recipe IDs per meal type
+  const plan = cliente.plan || {};
+  function getIdsPlatos(mealType) {
+    const val = plan[mealType];
+    if (Array.isArray(val)) return val;
+    if (typeof val === 'number') return [val];
+    return [];
+  }
+
+  function asignarPlato(rId) {
+    const actuales = getIdsPlatos(tipo);
+    if (!actuales.includes(rId)) {
+      const nuevoPlan = { ...plan, [tipo]: [...actuales, rId] };
+      actualizar(cliente.id, { plan: nuevoPlan });
+    }
+  }
+
+  function quitarPlato(rId) {
+    const actuales = getIdsPlatos(tipo);
+    const nuevoPlan = { ...plan, [tipo]: actuales.filter(id => id !== rId) };
+    actualizar(cliente.id, { plan: nuevoPlan });
+  }
+
+  function crearYAsignarPlato(e) {
+    e.preventDefault();
+    if (!nombrePlato.trim() || !ingredientesPlato.trim()) {
+      setErrorPlato('Escribe el nombre y al menos un ingrediente.');
+      return;
+    }
+    const ingredientesArr = ingredientesPlato.split(',').map(s => s.trim()).filter(Boolean);
+    const nuevaReceta = {
+      id: Date.now(),
+      nombre: nombrePlato.trim(),
+      tipo: tipo,
+      ingredientes: ingredientesArr,
+      pasos: pasosPlato.trim() || 'Preparar al gusto.'
+    };
+    if (agregarReceta) agregarReceta(nuevaReceta);
+    
+    // Also assign to client plan
+    const actuales = getIdsPlatos(tipo);
+    const nuevoPlan = { ...plan, [tipo]: [...actuales, nuevaReceta.id] };
+    actualizar(cliente.id, { plan: nuevoPlan });
+
+    setNombrePlato('');
+    setIngredientesPlato('');
+    setPasosPlato('');
+    setErrorPlato('');
+  }
+
+  const recetasDeTipo = recetas.filter(r => r.tipo === tipo);
+  const idsAsignados = getIdsPlatos(tipo);
+
+  const lista = [];
+  for (let i = 0; i < recetasDeTipo.length; i++) {
+    const r = recetasDeTipo[i];
     const ingredientes = [];
-    for (let k = 0; k < r.ingredientes.length; k++) ingredientes.push(<li key={k}>{r.ingredientes[k]}</li>);
-    const enPlan = cliente.plan[tipo] === r.id;
+    for (let k = 0; k < (r.ingredientes || []).length; k++) {
+      ingredientes.push(<li key={k}>{r.ingredientes[k]}</li>);
+    }
+    const enPlan = idsAsignados.includes(r.id);
     lista.push(
       <div className="card" key={r.id}>
-        <div className="fila" onClick={() => setAbierta(abierta === r.id ? 0 : r.id)}>
+        <div className="fila" onClick={() => setAbierta(abierta === r.id ? 0 : r.id)} style={{ cursor: 'pointer' }}>
           <strong>{r.nombre}</strong>
           {enPlan && <span className="chip">En el plan</span>}
         </div>
         {abierta === r.id && (
-          <div>
-            <ul>{ingredientes}</ul>
+          <div style={{ marginTop: '8px' }}>
+            <ul style={{ paddingLeft: '20px', margin: '4px 0' }}>{ingredientes}</ul>
             <p>{r.pasos}</p>
           </div>
         )}
-        {editable && !enPlan && (
-          <button className="sec" onClick={() => actualizar(cliente.id, { plan: { ...cliente.plan, [tipo]: r.id } })}>
-            Asignar al plan
-          </button>
+        {editable && (
+          <div style={{ marginTop: '8px', display: 'flex', gap: '8px' }}>
+            {enPlan ? (
+              <button className="sec" style={{ borderColor: '#C0091E', color: '#C0091E' }} onClick={() => quitarPlato(r.id)}>
+                Quitar del plan
+              </button>
+            ) : (
+              <button className="sec" onClick={() => asignarPlato(r.id)}>
+                Asignar al plan
+              </button>
+            )}
+          </div>
         )}
       </div>
     );
@@ -245,7 +345,19 @@ export function Recetas({ cliente, actualizar, editable }) {
   return (
     <div>
       <Nav tabs={COMIDAS} actual={tipo} onCambiar={setTipo} clase="subtabs" />
+      {lista.length === 0 && <p className="muted">No hay platos registrados para {tipo}. Agrega uno nuevo abajo.</p>}
       {lista}
+
+      {editable && (
+        <form className="card" onSubmit={crearYAsignarPlato} style={{ marginTop: '20px' }}>
+          <strong>Agregar nuevo plato a {tipo}</strong>
+          <input placeholder="Nombre del plato (ej: Batido proteico con frutos rojos)" value={nombrePlato} onChange={(e) => setNombrePlato(e.target.value)} />
+          <input placeholder="Ingredientes (separados por coma)" value={ingredientesPlato} onChange={(e) => setIngredientesPlato(e.target.value)} />
+          <textarea placeholder="Pasos de preparación" value={pasosPlato} onChange={(e) => setPasosPlato(e.target.value)} style={{ width: '100%', padding: '10px', marginTop: '6px', borderRadius: '6px', border: '1px solid var(--gris-azulado)', font: 'inherit' }} rows="2" />
+          {errorPlato && <p className="error">{errorPlato}</p>}
+          <button className="prim" type="submit">Crear y asignar al plan</button>
+        </form>
+      )}
     </div>
   );
 }

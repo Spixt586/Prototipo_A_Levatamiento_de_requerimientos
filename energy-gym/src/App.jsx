@@ -1,33 +1,73 @@
-import { useState } from 'react';
-import { clientes as clientesIniciales } from './data.js';
+import { useState, useEffect } from 'react';
+import { clientes as clientesIniciales, ejercicios as ejerciciosIniciales, recetas as recetasIniciales } from './data.js';
 import Login from './Login.jsx';
 import Cliente from './Cliente.jsx';
 import Entrenador from './Entrenador.jsx';
 
 export default function App() {
-  const [clientes, setClientes] = useState(clientesIniciales);
+  const [clientes, setClientes] = useState(() => {
+    const saved = localStorage.getItem('energy_gym_clientes');
+    return saved ? JSON.parse(saved) : clientesIniciales;
+  });
+
+  const [ejercicios, setEjercicios] = useState(() => {
+    const saved = localStorage.getItem('energy_gym_ejercicios');
+    return saved ? JSON.parse(saved) : ejerciciosIniciales;
+  });
+
+  const [recetas, setRecetas] = useState(() => {
+    const saved = localStorage.getItem('energy_gym_recetas');
+    return saved ? JSON.parse(saved) : recetasIniciales;
+  });
+
   const [sesion, setSesion] = useState(null);
 
-  function actualizar(id, cambios) {
-    const nuevos = [];
-    for (let i = 0; i < clientes.length; i++) {
-      if (clientes[i].id === id) nuevos.push({ ...clientes[i], ...cambios });
-      else nuevos.push(clientes[i]);
-    }
-    setClientes(nuevos);
+  useEffect(() => {
+    localStorage.setItem('energy_gym_clientes', JSON.stringify(clientes));
+  }, [clientes]);
+
+  useEffect(() => {
+    localStorage.setItem('energy_gym_ejercicios', JSON.stringify(ejercicios));
+  }, [ejercicios]);
+
+  useEffect(() => {
+    localStorage.setItem('energy_gym_recetas', JSON.stringify(recetas));
+  }, [recetas]);
+
+  function actualizarCliente(id, cambios) {
+    setClientes(clientes.map(c => c.id === id ? { ...c, ...cambios } : c));
   }
 
-  function agregar(cliente) {
+  function agregarCliente(cliente) {
     setClientes([...clientes, cliente]);
   }
 
-  if (!sesion) return <Login onEntrar={setSesion} />;
+  function agregarEjercicio(ej) {
+    setEjercicios(prev => [...prev, { ...ej, id: Date.now() }]);
+  }
+
+  function agregarReceta(rec) {
+    setRecetas(prev => [...prev, rec]);
+  }
+
+  if (!sesion) return <Login onEntrar={setSesion} clientes={clientes} />;
 
   let pantalla;
   if (sesion.rol === 'cliente') {
-    pantalla = <Cliente cliente={clientes[0]} actualizar={actualizar} />;
+    const clienteActual = clientes.find(c => c.id === sesion.clientId) || clientes[0];
+    pantalla = <Cliente cliente={clienteActual} actualizar={actualizarCliente} ejercicios={ejercicios} recetas={recetas} />;
   } else {
-    pantalla = <Entrenador clientes={clientes} actualizar={actualizar} agregar={agregar} />;
+    pantalla = (
+      <Entrenador
+        clientes={clientes}
+        actualizar={actualizarCliente}
+        agregar={agregarCliente}
+        ejercicios={ejercicios}
+        agregarEjercicio={agregarEjercicio}
+        recetas={recetas}
+        agregarReceta={agregarReceta}
+      />
+    );
   }
 
   return (
