@@ -1,0 +1,8 @@
+{
+  "buildCommand": "npm run build --workspace=energy-gym-prototipo",
+  "outputDirectory": "energy-gym/dist",
+  "framework": "vite",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/energy-gym/dist/index.html" }
+  ]
+}
