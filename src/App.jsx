@@ -3,6 +3,7 @@ import { clientes as clientesIniciales, ejercicios as ejerciciosIniciales, recet
 import Login from './Login.jsx';
 import Cliente from './Cliente.jsx';
 import Entrenador from './Entrenador.jsx';
+import Perfil from './Perfil.jsx';
 
 export default function App() {
   const [clientes, setClientes] = useState(() => {
@@ -21,6 +22,7 @@ export default function App() {
   });
 
   const [sesion, setSesion] = useState(null);
+  const [vistaPerfil, setVistaPerfil] = useState(false);
 
   useEffect(() => {
     localStorage.setItem('energy_gym_clientes', JSON.stringify(clientes));
@@ -50,6 +52,10 @@ export default function App() {
     setEjercicios(prev => [...prev, { ...ej, id: Date.now() }]);
   }
 
+  function actualizarEjercicio(id, cambios) {
+    setEjercicios(prev => prev.map(e => e.id === id ? { ...e, ...cambios } : e));
+  }
+
   function agregarReceta(rec) {
     setRecetas(prev => [...prev, rec]);
   }
@@ -58,35 +64,43 @@ export default function App() {
     setRecetas(prev => prev.map(r => r.id === id ? { ...r, ...cambios } : r));
   }
 
-  if (!sesion) return <Login onEntrar={setSesion} clientes={clientes} />;
+  if (!sesion) return <Login onEntrar={(s) => { setSesion(s); setVistaPerfil(false); }} clientes={clientes} />;
 
-  let pantalla;
-  if (sesion.rol === 'cliente') {
-    const clienteActual = clientes.find(c => c.id === sesion.clientId) || clientes[0];
-    pantalla = <Cliente cliente={clienteActual} actualizar={actualizarCliente} ejercicios={ejercicios} recetas={recetas} />;
-  } else {
-    pantalla = (
-      <Entrenador
-        clientes={clientes}
-        actualizar={actualizarCliente}
-        agregar={agregarCliente}
-        eliminar={eliminarCliente}
-        ejercicios={ejercicios}
-        agregarEjercicio={agregarEjercicio}
-        recetas={recetas}
-        agregarReceta={agregarReceta}
-        actualizarReceta={actualizarReceta}
-      />
-    );
-  }
+  const clienteActual = sesion.rol === 'cliente'
+    ? (clientes.find(c => c.id === sesion.clientId) || clientes[0])
+    : null;
 
   return (
     <div className="app">
       <header>
-        <div className="logo">ENERGY<span>GYM</span></div>
-        <button className="link" onClick={() => setSesion(null)}>Salir</button>
+        <div className="logo" onClick={() => setVistaPerfil(false)} style={{ cursor: 'pointer' }}>ENERGY<span>GYM</span></div>
+        <button className="link" onClick={() => setVistaPerfil(true)}>Perfil</button>
       </header>
-      {pantalla}
+      {vistaPerfil ? (
+        <Perfil
+          sesion={sesion}
+          cliente={clienteActual}
+          onVolver={() => setVistaPerfil(false)}
+          onSalir={() => { setSesion(null); setVistaPerfil(false); }}
+        />
+      ) : (
+        sesion.rol === 'cliente' ? (
+          <Cliente cliente={clienteActual} actualizar={actualizarCliente} ejercicios={ejercicios} recetas={recetas} />
+        ) : (
+          <Entrenador
+            clientes={clientes}
+            actualizar={actualizarCliente}
+            agregar={agregarCliente}
+            eliminar={eliminarCliente}
+            ejercicios={ejercicios}
+            agregarEjercicio={agregarEjercicio}
+            actualizarEjercicio={actualizarEjercicio}
+            recetas={recetas}
+            agregarReceta={agregarReceta}
+            actualizarReceta={actualizarReceta}
+          />
+        )
+      )}
     </div>
   );
 }

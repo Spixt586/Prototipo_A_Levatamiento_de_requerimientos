@@ -4,7 +4,7 @@ import { Nav, Rutina, Progreso, Recetas } from './Secciones.jsx';
 const TABS = ['Clientes', 'Catálogo'];
 const SUBS = ['Progreso', 'Rutina', 'Nutrición'];
 
-export default function Entrenador({ clientes, actualizar, agregar, eliminar, ejercicios, agregarEjercicio, recetas, agregarReceta, actualizarReceta }) {
+export default function Entrenador({ clientes, actualizar, agregar, eliminar, ejercicios, agregarEjercicio, actualizarEjercicio, recetas, agregarReceta, actualizarReceta }) {
   const [tab, setTab] = useState('Clientes');
   const [sel, setSel] = useState(0);
   const [sub, setSub] = useState('Progreso');
@@ -14,6 +14,7 @@ export default function Entrenador({ clientes, actualizar, agregar, eliminar, ej
   const [showAddExerciseModal, setShowAddExerciseModal] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
   const [deletingClient, setDeletingClient] = useState(null);
+  const [editingEjercicio, setEditingEjercicio] = useState(null);
 
   // Form states for new client
   const [nombre, setNombre] = useState('');
@@ -34,6 +35,12 @@ export default function Entrenador({ clientes, actualizar, agregar, eliminar, ej
   const [grupoEj, setGrupoEj] = useState('Piernas');
   const [descEj, setDescEj] = useState('');
   const [errorEj, setErrorEj] = useState('');
+
+  // Form states for editing exercise in catalog
+  const [editNombreEj, setEditNombreEj] = useState('');
+  const [editGrupoEj, setEditGrupoEj] = useState('Piernas');
+  const [editDescEj, setEditDescEj] = useState('');
+  const [errorEditEj, setErrorEditEj] = useState('');
 
   function crearCliente(e) {
     e.preventDefault();
@@ -112,6 +119,29 @@ export default function Entrenador({ clientes, actualizar, agregar, eliminar, ej
     setShowAddExerciseModal(false);
   }
 
+  function abrirEdicionEjercicio(ej, e) {
+    e.stopPropagation();
+    setEditingEjercicio(ej);
+    setEditNombreEj(ej.nombre);
+    setEditGrupoEj(ej.grupo);
+    setEditDescEj(ej.desc);
+  }
+
+  function guardarEdicionEjercicio(e) {
+    e.preventDefault();
+    if (!editNombreEj.trim() || !editDescEj.trim()) {
+      setErrorEditEj('Nombre y descripción son obligatorios.');
+      return;
+    }
+    actualizarEjercicio(editingEjercicio.id, {
+      nombre: editNombreEj.trim(),
+      grupo: editGrupoEj,
+      desc: editDescEj.trim()
+    });
+    setEditingEjercicio(null);
+    setErrorEditEj('');
+  }
+
   let cliente = null;
   for (let i = 0; i < clientes.length; i++) {
     if (clientes[i].id === sel) cliente = clientes[i];
@@ -172,7 +202,19 @@ export default function Entrenador({ clientes, actualizar, agregar, eliminar, ej
     const ej = ejercicios[i];
     catalogo.push(
       <div className="card" key={ej.id}>
-        <div className="fila"><strong>{ej.nombre}</strong><span className="chip">{ej.grupo}</span></div>
+        <div className="fila">
+          <strong>{ej.nombre}</strong>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span className="chip">{ej.grupo}</span>
+            <button
+              title="Editar ejercicio"
+              onClick={(e) => abrirEdicionEjercicio(ej, e)}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '15px', padding: '2px' }}
+            >
+              ✏️
+            </button>
+          </div>
+        </div>
         <p>{ej.desc}</p>
       </div>
     );
@@ -289,6 +331,46 @@ export default function Entrenador({ clientes, actualizar, agregar, eliminar, ej
         </div>
       )}
 
+      {/* Modal: Editar Ejercicio del Catálogo */}
+      {editingEjercicio && (
+        <div className="modal-overlay">
+          <div className="modal-card">
+            <h3>Editar ejercicio</h3>
+            <form onSubmit={guardarEdicionEjercicio}>
+              <label>Nombre del ejercicio</label>
+              <input value={editNombreEj} onChange={(e) => setEditNombreEj(e.target.value)} />
+
+              <label>Grupo muscular</label>
+              <select value={editGrupoEj} onChange={(e) => setEditGrupoEj(e.target.value)}>
+                <option>Piernas</option>
+                <option>Pecho</option>
+                <option>Espalda</option>
+                <option>Core</option>
+                <option>Cardio</option>
+                <option>Hombros</option>
+                <option>Brazos</option>
+                <option>Otros</option>
+              </select>
+
+              <label>Descripción / Técnica</label>
+              <textarea
+                value={editDescEj}
+                onChange={(e) => setEditDescEj(e.target.value)}
+                style={{ width: '100%', padding: '10px', marginTop: '6px', borderRadius: '6px', border: '1px solid var(--gris-azulado)', font: 'inherit' }}
+                rows="3"
+              />
+
+              {errorEditEj && <p className="error">{errorEditEj}</p>}
+
+              <div className="modal-buttons">
+                <button type="button" className="sec" onClick={() => setEditingEjercicio(null)}>Cancelar</button>
+                <button type="submit" className="prim">Guardar cambios</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Modal: Editar Cliente */}
       {editingClient && !deletingClient && (
         <div className="modal-overlay">
@@ -317,7 +399,7 @@ export default function Entrenador({ clientes, actualizar, agregar, eliminar, ej
                   style={{ width: '100%', borderColor: '#C0091E', color: '#C0091E', marginBottom: '8px' }}
                   onClick={() => setDeletingClient(editingClient)}
                 >
-                  🗑️ Eliminar cliente
+                  [ × ] Eliminar cliente
                 </button>
               </div>
 

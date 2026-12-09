@@ -71,6 +71,7 @@ export function Progreso({ cliente, actualizar }) {
   const [grasa, setGrasa] = useState('');
   const [musculo, setMusculo] = useState('');
   const [error, setError] = useState('');
+  const [showModal, setShowModal] = useState(false);
   const m = cliente.medidas || [];
 
   function guardar(e) {
@@ -83,6 +84,7 @@ export function Progreso({ cliente, actualizar }) {
     const nueva = { fecha: new Date().toISOString().slice(0, 10), peso: p, grasa: g, musculo: mu };
     actualizar(cliente.id, { medidas: [...m, nueva] });
     setPeso(''); setGrasa(''); setMusculo(''); setError('');
+    setShowModal(false);
   }
 
   const historial = [];
@@ -97,22 +99,44 @@ export function Progreso({ cliente, actualizar }) {
 
   return (
     <div>
-      {m.length === 0 && <p className="muted">Aún no hay medidas registradas.</p>}
+      {m.length === 0 && <p className="muted">Aún no hay medidas registradas. Usa el botón `+` para añadir la primera.</p>}
       <Grafico medidas={m} campo="peso" titulo="Peso" unidad="kg" color="#C0091E" />
       <Grafico medidas={m} campo="grasa" titulo="Grasa" unidad="%" color="#453831" />
       <Grafico medidas={m} campo="musculo" titulo="Músculo" unidad="%" color="#000000" />
-      <form className="card" onSubmit={guardar}>
-        <strong>Registrar nuevas medidas</strong>
-        <div className="trio">
-          <input placeholder="Peso (kg)" value={peso} onChange={(e) => setPeso(e.target.value)} />
-          <input placeholder="Grasa (%)" value={grasa} onChange={(e) => setGrasa(e.target.value)} />
-          <input placeholder="Músculo (%)" value={musculo} onChange={(e) => setMusculo(e.target.value)} />
-        </div>
-        {error && <p className="error">{error}</p>}
-        <button className="prim" type="submit">Guardar medidas</button>
-      </form>
+      
       <h3>Historial</h3>
       {historial}
+
+      {/* Floating Action Button for adding measures */}
+      <button className="fab-btn" onClick={() => setShowModal(true)} title="Registrar nuevas medidas">
+        +
+      </button>
+
+      {/* Modal: Registrar Medidas */}
+      {showModal && (
+        <div className="modal-overlay">
+          <div className="modal-card">
+            <h3>Registrar nuevas medidas</h3>
+            <form onSubmit={guardar}>
+              <label>Peso (kg)</label>
+              <input placeholder="Ej: 75.5" value={peso} onChange={(e) => setPeso(e.target.value)} />
+
+              <label>Grasa (%)</label>
+              <input placeholder="Ej: 21.0" value={grasa} onChange={(e) => setGrasa(e.target.value)} />
+
+              <label>Músculo (%)</label>
+              <input placeholder="Ej: 36.5" value={musculo} onChange={(e) => setMusculo(e.target.value)} />
+
+              {error && <p className="error">{error}</p>}
+
+              <div className="modal-buttons">
+                <button type="button" className="sec" onClick={() => setShowModal(false)}>Cancelar</button>
+                <button type="submit" className="prim">Guardar medidas</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -124,6 +148,9 @@ export function Rutina({ cliente, actualizar, editable, ejercicios }) {
   const [series, setSeries] = useState(3);
   const [reps, setReps] = useState(12);
   const [abierto, setAbierto] = useState(-1);
+  const [itemToDeleteIndex, setItemToDeleteIndex] = useState(null);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [nuevoDiaNombre, setNuevoDiaNombre] = useState('Lunes');
 
   const activeDia = rutina.find(r => r.dia === dia) ? dia : (rutina[0]?.dia || '');
   let actual = rutina.find(r => r.dia === activeDia) || null;
@@ -133,16 +160,22 @@ export function Rutina({ cliente, actualizar, editable, ejercicios }) {
     return rutina.map(r => ({ dia: r.dia, items: [...r.items] }));
   }
 
-  function agregarDia(nombre) {
-    if (!nombre) return;
+  function agregarDiaYEjercicio(e) {
+    e.preventDefault();
     let c = copiar();
-    const existe = c.find(r => r.dia === nombre);
-    if (!existe) {
-      c.push({ dia: nombre, items: [] });
+    let regDia = c.find(r => r.dia === nuevoDiaNombre);
+    if (!regDia) {
+      regDia = { dia: nuevoDiaNombre, items: [] };
+      c.push(regDia);
       c = ordenarRutina(c);
     }
+    const idx = c.findIndex(r => r.dia === nuevoDiaNombre);
+    if (idx >= 0) {
+      c[idx].items.push({ ej: Number(ej), series: Number(series), reps: Number(reps) });
+    }
     actualizar(cliente.id, { rutina: c });
-    setDia(nombre);
+    setDia(nuevoDiaNombre);
+    setShowAddModal(false);
   }
 
   function eliminarDia(nombreDia) {
@@ -150,13 +183,6 @@ export function Rutina({ cliente, actualizar, editable, ejercicios }) {
     actualizar(cliente.id, { rutina: ordenarRutina(c) });
     if (c.length > 0) setDia(c[0].dia);
     else setDia('');
-  }
-
-  function agregarEjercicio() {
-    if (pos < 0) return;
-    let c = copiar();
-    c[pos].items.push({ ej: Number(ej), series: Number(series), reps: Number(reps) });
-    actualizar(cliente.id, { rutina: ordenarRutina(c) });
   }
 
   function quitar(indice) {
@@ -172,13 +198,6 @@ export function Rutina({ cliente, actualizar, editable, ejercicios }) {
     <option key={e.id} value={e.id}>{e.nombre} ({e.grupo})</option>
   ));
 
-  const opcionesDia = [<option key="x" value="">Agregar día...</option>];
-  for (let i = 0; i < DIAS.length; i++) {
-    if (!rutina.some(r => r.dia === DIAS[i])) {
-      opcionesDia.push(<option key={DIAS[i]} value={DIAS[i]}>{DIAS[i]}</option>);
-    }
-  }
-
   const lista = [];
   if (actual) {
     for (let i = 0; i < actual.items.length; i++) {
@@ -189,11 +208,21 @@ export function Rutina({ cliente, actualizar, editable, ejercicios }) {
         <div className="card" key={i}>
           <div className="fila" onClick={() => setAbierto(abierto === i ? -1 : i)} style={{ cursor: 'pointer' }}>
             <strong>{info.nombre}</strong>
-            <span>{it.series} x {it.reps}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span>{it.series} x {it.reps}</span>
+              {editable && (
+                <button
+                  title="Eliminar ejercicio de la rutina"
+                  onClick={(e) => { e.stopPropagation(); setItemToDeleteIndex(i); }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '16px', padding: '2px', color: '#C0091E' }}
+                >
+                  🗑️
+                </button>
+              )}
+            </div>
           </div>
           <small className="muted">{info.grupo}</small>
           {abierto === i && <p>{info.desc}</p>}
-          {editable && <button className="sec" onClick={() => quitar(i)}>Quitar ejercicio</button>}
         </div>
       );
     }
@@ -201,7 +230,7 @@ export function Rutina({ cliente, actualizar, editable, ejercicios }) {
 
   return (
     <div>
-      {rutina.length === 0 && <p className="muted">{editable ? 'Este cliente aún no tiene rutina. Agrega un día para empezar.' : 'Tu entrenador aún no te asignó una rutina.'}</p>}
+      {rutina.length === 0 && <p className="muted">{editable ? 'Este cliente aún no tiene rutina. Usa el botón `+` para agregar un día y ejercicios.' : 'Tu entrenador aún no te asignó una rutina.'}</p>}
       {diasNombres.length > 0 && <Nav tabs={diasNombres} actual={activeDia} onCambiar={setDia} clase="subtabs" />}
       
       {editable && actual && (
@@ -215,14 +244,27 @@ export function Rutina({ cliente, actualizar, editable, ejercicios }) {
       {actual && actual.items.length === 0 && <p className="muted">Este día no tiene ejercicios todavía.</p>}
       {lista}
 
+      {/* Floating Action Button for adding routine day/exercise */}
       {editable && (
-        <div className="card" style={{ marginTop: '16px' }}>
-          <label>Agregar día de entrenamiento</label>
-          <select value="" onChange={(e) => agregarDia(e.target.value)}>{opcionesDia}</select>
-          {pos >= 0 && (
-            <div style={{ marginTop: '12px', borderTop: '1px solid var(--gris-azulado)', paddingTop: '10px' }}>
+        <button className="fab-btn" onClick={() => setShowAddModal(true)} title="Añadir ejercicio a rutina">
+          +
+        </button>
+      )}
+
+      {/* Modal: Añadir Ejercicio a Rutina */}
+      {showAddModal && (
+        <div className="modal-overlay">
+          <div className="modal-card">
+            <h3>Agregar ejercicio a rutina</h3>
+            <form onSubmit={agregarDiaYEjercicio}>
+              <label>Día de la semana</label>
+              <select value={nuevoDiaNombre} onChange={(e) => setNuevoDiaNombre(e.target.value)}>
+                {DIAS.map(d => <option key={d} value={d}>{d}</option>)}
+              </select>
+
               <label>Ejercicio</label>
               <select value={ej} onChange={(e) => setEj(e.target.value)}>{opcionesEj}</select>
+
               <div className="trio">
                 <div>
                   <label>Series</label>
@@ -233,9 +275,39 @@ export function Rutina({ cliente, actualizar, editable, ejercicios }) {
                   <input type="number" min="1" value={reps} onChange={(e) => setReps(e.target.value)} />
                 </div>
               </div>
-              <button className="prim" onClick={agregarEjercicio}>Agregar ejercicio al día</button>
+
+              <div className="modal-buttons">
+                <button type="button" className="sec" onClick={() => setShowAddModal(false)}>Cancelar</button>
+                <button type="submit" className="prim">Agregar</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Advertencia Eliminar Ejercicio de Rutina */}
+      {itemToDeleteIndex !== null && (
+        <div className="modal-overlay">
+          <div className="modal-card" style={{ textAlign: 'center' }}>
+            <h3 style={{ color: '#C0091E' }}>¿Eliminar ejercicio?</h3>
+            <p style={{ margin: '12px 0 20px', color: 'var(--marron-oscuro)' }}>
+              ¿Estás seguro de que deseas eliminar este ejercicio de la rutina del cliente?
+            </p>
+            <div className="modal-buttons">
+              <button type="button" className="sec" onClick={() => setItemToDeleteIndex(null)}>Cancelar</button>
+              <button
+                type="button"
+                className="prim"
+                style={{ background: '#C0091E' }}
+                onClick={() => {
+                  quitar(itemToDeleteIndex);
+                  setItemToDeleteIndex(null);
+                }}
+              >
+                Aceptar
+              </button>
             </div>
-          )}
+          </div>
         </div>
       )}
     </div>
