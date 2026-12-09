@@ -4,17 +4,30 @@ import { Nav, Rutina, Progreso, Recetas } from './Secciones.jsx';
 const TABS = ['Clientes', 'Catálogo'];
 const SUBS = ['Progreso', 'Rutina', 'Nutrición'];
 
-export default function Entrenador({ clientes, actualizar, agregar, ejercicios, agregarEjercicio, recetas, agregarReceta }) {
+export default function Entrenador({ clientes, actualizar, agregar, eliminar, ejercicios, agregarEjercicio, recetas, agregarReceta, actualizarReceta }) {
   const [tab, setTab] = useState('Clientes');
   const [sel, setSel] = useState(0);
   const [sub, setSub] = useState('Progreso');
 
+  // Modal visibility states
+  const [showAddClientModal, setShowAddClientModal] = useState(false);
+  const [showAddExerciseModal, setShowAddExerciseModal] = useState(false);
+  const [editingClient, setEditingClient] = useState(null);
+  const [deletingClient, setDeletingClient] = useState(null);
+
   // Form states for new client
   const [nombre, setNombre] = useState('');
+  const [genero, setGenero] = useState('Masculino');
   const [nivel, setNivel] = useState('Principiante');
   const [objetivo, setObjetivo] = useState('');
   const [dias, setDias] = useState(3);
   const [errorCliente, setErrorCliente] = useState('');
+
+  // Form states for editing client
+  const [editNombre, setEditNombre] = useState('');
+  const [editGenero, setEditGenero] = useState('Masculino');
+  const [editObjetivo, setEditObjetivo] = useState('');
+  const [errorEditClient, setErrorEditClient] = useState('');
 
   // Form states for new exercise in catalog
   const [nombreEj, setNombreEj] = useState('');
@@ -31,6 +44,7 @@ export default function Entrenador({ clientes, actualizar, agregar, ejercicios, 
     const nuevoCli = {
       id: Date.now(),
       nombre: nombre.trim(),
+      genero,
       nivel,
       objetivo: objetivo.trim(),
       dias: Number(dias),
@@ -40,8 +54,44 @@ export default function Entrenador({ clientes, actualizar, agregar, ejercicios, 
     };
     agregar(nuevoCli);
     setNombre('');
+    setGenero('Masculino');
+    setNivel('Principiante');
     setObjetivo('');
+    setDias(3);
     setErrorCliente('');
+    setShowAddClientModal(false);
+  }
+
+  function guardarEdicionCliente(e) {
+    e.preventDefault();
+    if (!editNombre.trim() || !editObjetivo.trim()) {
+      setErrorEditClient('Nombre y objetivo son obligatorios.');
+      return;
+    }
+    actualizar(editingClient.id, {
+      nombre: editNombre.trim(),
+      genero: editGenero,
+      objetivo: editObjetivo.trim()
+    });
+    setEditingClient(null);
+    setErrorEditClient('');
+  }
+
+  function confirmarEliminacion() {
+    if (deletingClient) {
+      eliminar(deletingClient.id);
+      if (sel === deletingClient.id) setSel(0);
+      setDeletingClient(null);
+      setEditingClient(null);
+    }
+  }
+
+  function abrirEdicion(c, e) {
+    e.stopPropagation();
+    setEditingClient(c);
+    setEditNombre(c.nombre);
+    setEditGenero(c.genero || 'Masculino');
+    setEditObjetivo(c.objetivo);
   }
 
   function crearEjercicioCatalogo(e) {
@@ -56,8 +106,10 @@ export default function Entrenador({ clientes, actualizar, agregar, ejercicios, 
       desc: descEj.trim()
     });
     setNombreEj('');
+    setGrupoEj('Piernas');
     setDescEj('');
     setErrorEj('');
+    setShowAddExerciseModal(false);
   }
 
   let cliente = null;
@@ -69,13 +121,13 @@ export default function Entrenador({ clientes, actualizar, agregar, ejercicios, 
     let contenido;
     if (sub === 'Progreso') contenido = <Progreso cliente={cliente} actualizar={actualizar} />;
     else if (sub === 'Rutina') contenido = <Rutina cliente={cliente} actualizar={actualizar} editable={true} ejercicios={ejercicios} />;
-    else contenido = <Recetas cliente={cliente} actualizar={actualizar} editable={true} recetas={recetas} agregarReceta={agregarReceta} />;
+    else contenido = <Recetas cliente={cliente} actualizar={actualizar} editable={true} recetas={recetas} agregarReceta={agregarReceta} actualizarReceta={actualizarReceta} />;
 
     return (
       <main>
         <button className="link" onClick={() => setSel(0)} style={{ marginBottom: '8px' }}>← Volver a clientes</button>
         <h2>{cliente.nombre}</h2>
-        <p className="muted">{cliente.nivel} · {cliente.objetivo} · {cliente.dias || 3} días por semana</p>
+        <p className="muted">{cliente.genero || 'No especificado'} · {cliente.nivel} · {cliente.objetivo} · {cliente.dias || 3} días/sem</p>
         <Nav tabs={SUBS} actual={sub} onCambiar={setSub} clase="subtabs" />
         {contenido}
       </main>
@@ -95,7 +147,21 @@ export default function Entrenador({ clientes, actualizar, agregar, ejercicios, 
     }
     tarjetas.push(
       <div className="card clic" key={c.id} onClick={() => { setSel(c.id); setSub('Progreso'); }}>
-        <div className="fila"><strong>{c.nombre}</strong><span>{cambio}</span></div>
+        <div className="fila">
+          <div>
+            <strong>{c.nombre}</strong> <span className="muted" style={{ fontSize: '12px' }}>({c.genero || 'N/A'})</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span>{cambio}</span>
+            <button
+              title="Editar cliente"
+              onClick={(e) => abrirEdicion(c, e)}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '16px', padding: '4px' }}
+            >
+              ✏️
+            </button>
+          </div>
+        </div>
         <small className="muted">{c.nivel} · {c.objetivo} · {c.dias || 3} días/sem</small>
       </div>
     );
@@ -120,32 +186,77 @@ export default function Entrenador({ clientes, actualizar, agregar, ejercicios, 
             <h2>Mis clientes</h2>
             {tarjetas.length === 0 && <p className="muted">No hay clientes registrados.</p>}
             {tarjetas}
-            <form className="card" onSubmit={crearCliente} style={{ marginTop: '20px' }}>
-              <strong>Registrar nuevo cliente</strong>
-              <input placeholder="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} />
-              <label>Nivel</label>
-              <select value={nivel} onChange={(e) => setNivel(e.target.value)}>
-                <option>Principiante</option>
-                <option>Intermedio</option>
-                <option>Avanzado</option>
-              </select>
-              <input placeholder="Objetivo (ej: Bajar de peso, Ganar músculo)" value={objetivo} onChange={(e) => setObjetivo(e.target.value)} />
-              <label>Días por semana</label>
-              <input type="number" min="1" max="7" value={dias} onChange={(e) => setDias(e.target.value)} />
-              {errorCliente && <p className="error">{errorCliente}</p>}
-              <button className="prim" type="submit">Registrar cliente</button>
-            </form>
+
+            {/* Floating Action Button for adding client */}
+            <button className="fab-btn" onClick={() => setShowAddClientModal(true)} title="Registrar nuevo cliente">
+              +
+            </button>
           </div>
         )}
+
         {tab === 'Catálogo' && (
           <div>
             <h2>Catálogo de ejercicios</h2>
             <p className="muted">Ejercicios disponibles para asignar en rutinas.</p>
             {catalogo}
 
-            <form className="card" onSubmit={crearEjercicioCatalogo} style={{ marginTop: '24px' }}>
-              <strong>Agregar nuevo ejercicio al catálogo</strong>
-              <input placeholder="Nombre del ejercicio (ej: Zancadas búlgaras)" value={nombreEj} onChange={(e) => setNombreEj(e.target.value)} />
+            {/* Floating Action Button for adding exercise */}
+            <button className="fab-btn" onClick={() => setShowAddExerciseModal(true)} title="Agregar nuevo ejercicio">
+              +
+            </button>
+          </div>
+        )}
+      </main>
+
+      {/* Modal: Registrar Cliente */}
+      {showAddClientModal && (
+        <div className="modal-overlay">
+          <div className="modal-card">
+            <h3>Registrar nuevo cliente</h3>
+            <form onSubmit={crearCliente}>
+              <label>Nombre del cliente</label>
+              <input placeholder="Ej: Carlos Pérez" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+              
+              <label>Género</label>
+              <select value={genero} onChange={(e) => setGenero(e.target.value)}>
+                <option value="Masculino">Masculino</option>
+                <option value="Femenino">Femenino</option>
+                <option value="Otro">Otro</option>
+              </select>
+
+              <label>Nivel</label>
+              <select value={nivel} onChange={(e) => setNivel(e.target.value)}>
+                <option>Principiante</option>
+                <option>Intermedio</option>
+                <option>Avanzado</option>
+              </select>
+
+              <label>Objetivo</label>
+              <input placeholder="Ej: Bajar de peso, Ganar músculo" value={objetivo} onChange={(e) => setObjetivo(e.target.value)} />
+
+              <label>Días por semana</label>
+              <input type="number" min="1" max="7" value={dias} onChange={(e) => setDias(e.target.value)} />
+
+              {errorCliente && <p className="error">{errorCliente}</p>}
+
+              <div className="modal-buttons">
+                <button type="button" className="sec" onClick={() => setShowAddClientModal(false)}>Cancelar</button>
+                <button type="submit" className="prim">Guardar</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Agregar Ejercicio al Catálogo */}
+      {showAddExerciseModal && (
+        <div className="modal-overlay">
+          <div className="modal-card">
+            <h3>Agregar ejercicio al catálogo</h3>
+            <form onSubmit={crearEjercicioCatalogo}>
+              <label>Nombre del ejercicio</label>
+              <input placeholder="Ej: Zancadas búlgaras" value={nombreEj} onChange={(e) => setNombreEj(e.target.value)} />
+
               <label>Grupo muscular</label>
               <select value={grupoEj} onChange={(e) => setGrupoEj(e.target.value)}>
                 <option>Piernas</option>
@@ -157,13 +268,91 @@ export default function Entrenador({ clientes, actualizar, agregar, ejercicios, 
                 <option>Brazos</option>
                 <option>Otros</option>
               </select>
-              <textarea placeholder="Descripción o técnica de ejecución" value={descEj} onChange={(e) => setDescEj(e.target.value)} style={{ width: '100%', padding: '10px', marginTop: '6px', borderRadius: '6px', border: '1px solid var(--gris-azulado)', font: 'inherit' }} rows="2" />
+
+              <label>Descripción / Técnica</label>
+              <textarea
+                placeholder="Explica cómo realizar el ejercicio..."
+                value={descEj}
+                onChange={(e) => setDescEj(e.target.value)}
+                style={{ width: '100%', padding: '10px', marginTop: '6px', borderRadius: '6px', border: '1px solid var(--gris-azulado)', font: 'inherit' }}
+                rows="3"
+              />
+
               {errorEj && <p className="error">{errorEj}</p>}
-              <button className="prim" type="submit">Guardar ejercicio en catálogo</button>
+
+              <div className="modal-buttons">
+                <button type="button" className="sec" onClick={() => setShowAddExerciseModal(false)}>Cancelar</button>
+                <button type="submit" className="prim">Guardar</button>
+              </div>
             </form>
           </div>
-        )}
-      </main>
+        </div>
+      )}
+
+      {/* Modal: Editar Cliente */}
+      {editingClient && !deletingClient && (
+        <div className="modal-overlay">
+          <div className="modal-card">
+            <h3>Editar cliente</h3>
+            <form onSubmit={guardarEdicionCliente}>
+              <label>Nombre del cliente</label>
+              <input value={editNombre} onChange={(e) => setEditNombre(e.target.value)} />
+
+              <label>Género</label>
+              <select value={editGenero} onChange={(e) => setEditGenero(e.target.value)}>
+                <option value="Masculino">Masculino</option>
+                <option value="Femenino">Femenino</option>
+                <option value="Otro">Otro</option>
+              </select>
+
+              <label>Objetivo</label>
+              <input value={editObjetivo} onChange={(e) => setEditObjetivo(e.target.value)} />
+
+              {errorEditClient && <p className="error">{errorEditClient}</p>}
+
+              <div style={{ marginTop: '14px' }}>
+                <button
+                  type="button"
+                  className="sec"
+                  style={{ width: '100%', borderColor: '#C0091E', color: '#C0091E', marginBottom: '8px' }}
+                  onClick={() => setDeletingClient(editingClient)}
+                >
+                  🗑️ Eliminar cliente
+                </button>
+              </div>
+
+              <div className="modal-buttons">
+                <button type="button" className="sec" onClick={() => setEditingClient(null)}>Cancelar</button>
+                <button type="submit" className="prim">Guardar cambios</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Advertencia Eliminar Cliente */}
+      {deletingClient && (
+        <div className="modal-overlay">
+          <div className="modal-card" style={{ textAlign: 'center' }}>
+            <h3 style={{ color: '#C0091E' }}>¿Eliminar cliente?</h3>
+            <p style={{ margin: '12px 0 20px', color: 'var(--marron-oscuro)' }}>
+              Estás a punto de eliminar a <strong>{deletingClient.nombre}</strong>. Esta acción eliminará su rutina, plan de comidas y medidas de progreso de forma permanente.
+            </p>
+            <div className="modal-buttons">
+              <button type="button" className="sec" onClick={() => setDeletingClient(null)}>Cancelar</button>
+              <button
+                type="button"
+                className="prim"
+                style={{ background: '#C0091E' }}
+                onClick={confirmarEliminacion}
+              >
+                Aceptar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <Nav tabs={TABS} actual={tab} onCambiar={setTab} />
     </>
   );

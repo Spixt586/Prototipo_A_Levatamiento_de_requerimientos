@@ -42,12 +42,20 @@ export default function App() {
     setClientes([...clientes, cliente]);
   }
 
+  function eliminarCliente(id) {
+    setClientes(clientes.filter(c => c.id !== id));
+  }
+
   function agregarEjercicio(ej) {
     setEjercicios(prev => [...prev, { ...ej, id: Date.now() }]);
   }
 
   function agregarReceta(rec) {
     setRecetas(prev => [...prev, rec]);
+  }
+
+  function actualizarReceta(id, cambios) {
+    setRecetas(prev => prev.map(r => r.id === id ? { ...r, ...cambios } : r));
   }
 
   if (!sesion) return <Login onEntrar={setSesion} clientes={clientes} />;
@@ -62,10 +70,12 @@ export default function App() {
         clientes={clientes}
         actualizar={actualizarCliente}
         agregar={agregarCliente}
+        eliminar={eliminarCliente}
         ejercicios={ejercicios}
         agregarEjercicio={agregarEjercicio}
         recetas={recetas}
         agregarReceta={agregarReceta}
+        actualizarReceta={actualizarReceta}
       />
     );
   }

@@ -242,15 +242,25 @@ export function Rutina({ cliente, actualizar, editable, ejercicios }) {
   );
 }
 
-export function Recetas({ cliente, actualizar, editable, recetas, agregarReceta }) {
+export function Recetas({ cliente, actualizar, editable, recetas, agregarReceta, actualizarReceta }) {
   const [tipo, setTipo] = useState('Desayuno');
   const [abierta, setAbierta] = useState(0);
 
-  // Form states for creating a new recipe/dish
+  // Modal states for adding a new dish/recipe
+  const [showAddModal, setShowAddModal] = useState(false);
   const [nombrePlato, setNombrePlato] = useState('');
+  const [tipoPlato, setTipoPlato] = useState('Desayuno');
   const [ingredientesPlato, setIngredientesPlato] = useState('');
   const [pasosPlato, setPasosPlato] = useState('');
   const [errorPlato, setErrorPlato] = useState('');
+
+  // Modal states for editing a recipe/dish
+  const [editingReceta, setEditingReceta] = useState(null);
+  const [editNombre, setEditNombre] = useState('');
+  const [editTipo, setEditTipo] = useState('Desayuno');
+  const [editIngredientes, setEditIngredientes] = useState('');
+  const [editPasos, setEditPasos] = useState('');
+  const [errorEdit, setErrorEdit] = useState('');
 
   // Normalize client plan: support array of recipe IDs per meal type
   const plan = cliente.plan || {};
@@ -275,7 +285,7 @@ export function Recetas({ cliente, actualizar, editable, recetas, agregarReceta 
     actualizar(cliente.id, { plan: nuevoPlan });
   }
 
-  function crearYAsignarPlato(e) {
+  function crearPlato(e) {
     e.preventDefault();
     if (!nombrePlato.trim() || !ingredientesPlato.trim()) {
       setErrorPlato('Escribe el nombre y al menos un ingrediente.');
@@ -285,21 +295,52 @@ export function Recetas({ cliente, actualizar, editable, recetas, agregarReceta 
     const nuevaReceta = {
       id: Date.now(),
       nombre: nombrePlato.trim(),
-      tipo: tipo,
+      tipo: tipoPlato,
       ingredientes: ingredientesArr,
       pasos: pasosPlato.trim() || 'Preparar al gusto.'
     };
     if (agregarReceta) agregarReceta(nuevaReceta);
     
-    // Also assign to client plan
-    const actuales = getIdsPlatos(tipo);
-    const nuevoPlan = { ...plan, [tipo]: [...actuales, nuevaReceta.id] };
-    actualizar(cliente.id, { plan: nuevoPlan });
+    // Also assign to client plan if it matches current selected tab type
+    if (tipoPlato === tipo) {
+      const actuales = getIdsPlatos(tipo);
+      const nuevoPlan = { ...plan, [tipo]: [...actuales, nuevaReceta.id] };
+      actualizar(cliente.id, { plan: nuevoPlan });
+    }
 
     setNombrePlato('');
     setIngredientesPlato('');
     setPasosPlato('');
     setErrorPlato('');
+    setShowAddModal(false);
+  }
+
+  function guardarEdicionPlato(e) {
+    e.preventDefault();
+    if (!editNombre.trim() || !editIngredientes.trim()) {
+      setErrorEdit('Nombre e ingredientes son obligatorios.');
+      return;
+    }
+    const ingredientesArr = editIngredientes.split(',').map(s => s.trim()).filter(Boolean);
+    if (actualizarReceta) {
+      actualizarReceta(editingReceta.id, {
+        nombre: editNombre.trim(),
+        tipo: editTipo,
+        ingredientes: ingredientesArr,
+        pasos: editPasos.trim()
+      });
+    }
+    setEditingReceta(null);
+    setErrorEdit('');
+  }
+
+  function abrirEdicionReceta(r, e) {
+    e.stopPropagation();
+    setEditingReceta(r);
+    setEditNombre(r.nombre);
+    setEditTipo(r.tipo || tipo);
+    setEditIngredientes((r.ingredientes || []).join(', '));
+    setEditPasos(r.pasos || '');
   }
 
   const recetasDeTipo = recetas.filter(r => r.tipo === tipo);
@@ -317,7 +358,18 @@ export function Recetas({ cliente, actualizar, editable, recetas, agregarReceta 
       <div className="card" key={r.id}>
         <div className="fila" onClick={() => setAbierta(abierta === r.id ? 0 : r.id)} style={{ cursor: 'pointer' }}>
           <strong>{r.nombre}</strong>
-          {enPlan && <span className="chip">En el plan</span>}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {enPlan && <span className="chip">En el plan</span>}
+            {editable && (
+              <button
+                title="Editar plato"
+                onClick={(e) => abrirEdicionReceta(r, e)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '15px', padding: '2px' }}
+              >
+                ✏️
+              </button>
+            )}
+          </div>
         </div>
         {abierta === r.id && (
           <div style={{ marginTop: '8px' }}>
@@ -345,18 +397,87 @@ export function Recetas({ cliente, actualizar, editable, recetas, agregarReceta 
   return (
     <div>
       <Nav tabs={COMIDAS} actual={tipo} onCambiar={setTipo} clase="subtabs" />
-      {lista.length === 0 && <p className="muted">No hay platos registrados para {tipo}. Agrega uno nuevo abajo.</p>}
+      {lista.length === 0 && <p className="muted">No hay platos registrados para {tipo}. Usa el botón flotante `+` para agregar uno nuevo.</p>}
       {lista}
 
+      {/* Floating Action Button for adding dish */}
       {editable && (
-        <form className="card" onSubmit={crearYAsignarPlato} style={{ marginTop: '20px' }}>
-          <strong>Agregar nuevo plato a {tipo}</strong>
-          <input placeholder="Nombre del plato (ej: Batido proteico con frutos rojos)" value={nombrePlato} onChange={(e) => setNombrePlato(e.target.value)} />
-          <input placeholder="Ingredientes (separados por coma)" value={ingredientesPlato} onChange={(e) => setIngredientesPlato(e.target.value)} />
-          <textarea placeholder="Pasos de preparación" value={pasosPlato} onChange={(e) => setPasosPlato(e.target.value)} style={{ width: '100%', padding: '10px', marginTop: '6px', borderRadius: '6px', border: '1px solid var(--gris-azulado)', font: 'inherit' }} rows="2" />
-          {errorPlato && <p className="error">{errorPlato}</p>}
-          <button className="prim" type="submit">Crear y asignar al plan</button>
-        </form>
+        <button className="fab-btn" onClick={() => { setTipoPlato(tipo); setShowAddModal(true); }} title="Añadir nuevo plato">
+          +
+        </button>
+      )}
+
+      {/* Modal: Añadir Plato */}
+      {showAddModal && (
+        <div className="modal-overlay">
+          <div className="modal-card">
+            <h3>Añadir nuevo plato</h3>
+            <form onSubmit={crearPlato}>
+              <label>Tipo de comida</label>
+              <select value={tipoPlato} onChange={(e) => setTipoPlato(e.target.value)}>
+                {COMIDAS.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+
+              <label>Nombre del plato</label>
+              <input placeholder="Ej: Batido de proteína y plátano" value={nombrePlato} onChange={(e) => setNombrePlato(e.target.value)} />
+
+              <label>Ingredientes (separados por coma)</label>
+              <input placeholder="Ej: Proteína en polvo 30g, Plátano 1, Leche 250ml" value={ingredientesPlato} onChange={(e) => setIngredientesPlato(e.target.value)} />
+
+              <label>Pasos de preparación</label>
+              <textarea
+                placeholder="Licuar todos los ingredientes..."
+                value={pasosPlato}
+                onChange={(e) => setPasosPlato(e.target.value)}
+                style={{ width: '100%', padding: '10px', marginTop: '6px', borderRadius: '6px', border: '1px solid var(--gris-azulado)', font: 'inherit' }}
+                rows="3"
+              />
+
+              {errorPlato && <p className="error">{errorPlato}</p>}
+
+              <div className="modal-buttons">
+                <button type="button" className="sec" onClick={() => setShowAddModal(false)}>Cancelar</button>
+                <button type="submit" className="prim">Guardar plato</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Editar Plato */}
+      {editingReceta && (
+        <div className="modal-overlay">
+          <div className="modal-card">
+            <h3>Editar plato</h3>
+            <form onSubmit={guardarEdicionPlato}>
+              <label>Tipo de comida</label>
+              <select value={editTipo} onChange={(e) => setEditTipo(e.target.value)}>
+                {COMIDAS.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+
+              <label>Nombre del plato</label>
+              <input value={editNombre} onChange={(e) => setEditNombre(e.target.value)} />
+
+              <label>Ingredientes (separados por coma)</label>
+              <input value={editIngredientes} onChange={(e) => setEditIngredientes(e.target.value)} />
+
+              <label>Pasos de preparación</label>
+              <textarea
+                value={editPasos}
+                onChange={(e) => setEditPasos(e.target.value)}
+                style={{ width: '100%', padding: '10px', marginTop: '6px', borderRadius: '6px', border: '1px solid var(--gris-azulado)', font: 'inherit' }}
+                rows="3"
+              />
+
+              {errorEdit && <p className="error">{errorEdit}</p>}
+
+              <div className="modal-buttons">
+                <button type="button" className="sec" onClick={() => setEditingReceta(null)}>Cancelar</button>
+                <button type="submit" className="prim">Guardar cambios</button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

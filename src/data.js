@@ -21,14 +21,14 @@ export const recetas = [
 
 export const clientes = [
   {
-    id: 1, nombre: 'Héctor', nivel: 'Principiante', objetivo: 'Bajar de peso', dias: 4,
+    id: 1, nombre: 'Héctor', genero: 'Masculino', nivel: 'Principiante', objetivo: 'Bajar de peso', dias: 4,
     rutina: [
       { dia: 'Lunes', items: [{ ej: 1, series: 3, reps: 12 }, { ej: 2, series: 3, reps: 10 }, { ej: 4, series: 3, reps: 30 }] },
       { dia: 'Martes', items: [{ ej: 6, series: 1, reps: 30 }, { ej: 5, series: 3, reps: 12 }] },
       { dia: 'Jueves', items: [{ ej: 3, series: 3, reps: 12 }, { ej: 7, series: 3, reps: 10 }, { ej: 8, series: 3, reps: 12 }] },
       { dia: 'Viernes', items: [{ ej: 1, series: 3, reps: 15 }, { ej: 5, series: 3, reps: 12 }, { ej: 4, series: 3, reps: 40 }] },
     ],
-    plan: { Desayuno: 1, Almuerzo: 3, Merienda: 5 },
+    plan: { Desayuno: [1], Almuerzo: [3], Merienda: [5] },
     medidas: [
       { fecha: '2026-09-01', peso: 92, grasa: 28, musculo: 34 },
       { fecha: '2026-10-01', peso: 89.5, grasa: 26.5, musculo: 34.8 },
@@ -37,16 +37,16 @@ export const clientes = [
     ],
   },
   {
-    id: 2, nombre: 'Camila', nivel: 'Intermedio', objetivo: 'Tonificar', dias: 3,
+    id: 2, nombre: 'Camila', genero: 'Femenino', nivel: 'Intermedio', objetivo: 'Tonificar', dias: 3,
     rutina: [{ dia: 'Lunes', items: [{ ej: 5, series: 4, reps: 12 }, { ej: 7, series: 3, reps: 12 }] }],
-    plan: { Desayuno: 2 },
+    plan: { Desayuno: [2] },
     medidas: [
       { fecha: '2026-10-05', peso: 62, grasa: 27, musculo: 33 },
       { fecha: '2026-11-20', peso: 61, grasa: 25.5, musculo: 34 },
     ],
   },
   {
-    id: 3, nombre: 'Diego', nivel: 'Avanzado', objetivo: 'Ganar músculo', dias: 5,
+    id: 3, nombre: 'Diego', genero: 'Masculino', nivel: 'Avanzado', objetivo: 'Ganar músculo', dias: 5,
     rutina: [{ dia: 'Miércoles', items: [{ ej: 2, series: 5, reps: 5 }, { ej: 3, series: 4, reps: 8 }] }],
     plan: {},
     medidas: [
