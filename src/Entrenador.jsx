@@ -3,6 +3,7 @@ import { Nav, Rutina, Progreso, Recetas } from './Secciones.jsx';
 
 const TABS = ['Clientes', 'Catálogo'];
 const SUBS = ['Progreso', 'Rutina', 'Nutrición'];
+const TIPOS_SANGRE = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 export default function Entrenador({ clientes, actualizar, agregar, eliminar, ejercicios, agregarEjercicio, actualizarEjercicio, recetas, agregarReceta, actualizarReceta }) {
   const [tab, setTab] = useState('Clientes');
@@ -16,17 +17,37 @@ export default function Entrenador({ clientes, actualizar, agregar, eliminar, ej
   const [deletingClient, setDeletingClient] = useState(null);
   const [editingEjercicio, setEditingEjercicio] = useState(null);
 
-  // Form states for new client
-  const [nombre, setNombre] = useState('');
+  // Form states for new client (pre-filled with hardcoded datos quemados)
+  const [nombre, setNombre] = useState('Esteban Morales');
   const [genero, setGenero] = useState('Masculino');
+  const [edad, setEdad] = useState(27);
+  const [cedula, setCedula] = useState('1745678912');
+  const [tipoSangre, setTipoSangre] = useState('O+');
+  const [telefono, setTelefono] = useState('0995554433');
+  const [telefonoEmergencia, setTelefonoEmergencia] = useState('0988899900');
+  const [parentescoEmergencia, setParentescoEmergencia] = useState('Padre');
+  const [enfermedades, setEnfermedades] = useState('Ninguna');
+  const [alergiasMed, setAlergiasMed] = useState('Ninguna');
+  const [alergiasCom, setAlergiasCom] = useState('Ninguna');
+  const [lesiones, setLesiones] = useState('Ninguna');
   const [nivel, setNivel] = useState('Principiante');
-  const [objetivo, setObjetivo] = useState('');
+  const [objetivo, setObjetivo] = useState('Bajar de peso');
   const [dias, setDias] = useState(3);
   const [errorCliente, setErrorCliente] = useState('');
 
   // Form states for editing client
   const [editNombre, setEditNombre] = useState('');
   const [editGenero, setEditGenero] = useState('Masculino');
+  const [editEdad, setEditEdad] = useState(25);
+  const [editCedula, setEditCedula] = useState('');
+  const [editTipoSangre, setEditTipoSangre] = useState('O+');
+  const [editTelefono, setEditTelefono] = useState('');
+  const [editTelefonoEmergencia, setEditTelefonoEmergencia] = useState('');
+  const [editParentescoEmergencia, setEditParentescoEmergencia] = useState('');
+  const [editEnfermedades, setEditEnfermedades] = useState('');
+  const [editAlergiasMed, setEditAlergiasMed] = useState('');
+  const [editAlergiasCom, setEditAlergiasCom] = useState('');
+  const [editLesiones, setEditLesiones] = useState('');
   const [editObjetivo, setEditObjetivo] = useState('');
   const [errorEditClient, setErrorEditClient] = useState('');
 
@@ -44,14 +65,24 @@ export default function Entrenador({ clientes, actualizar, agregar, eliminar, ej
 
   function crearCliente(e) {
     e.preventDefault();
-    if (!nombre.trim() || !objetivo.trim()) {
-      setErrorCliente('Escribe el nombre y el objetivo del cliente.');
+    if (!nombre.trim() || !objetivo.trim() || !cedula.trim()) {
+      setErrorCliente('Completa el nombre, cédula y el objetivo del cliente.');
       return;
     }
     const nuevoCli = {
       id: Date.now(),
       nombre: nombre.trim(),
       genero,
+      edad: Number(edad) || 27,
+      cedula: cedula.trim(),
+      tipoSangre,
+      telefono: telefono.trim() || '0995554433',
+      telefonoEmergencia: telefonoEmergencia.trim() || '0988899900',
+      parentescoEmergencia: parentescoEmergencia.trim() || 'Padre',
+      enfermedades: enfermedades.trim() || 'Ninguna',
+      alergiasMedicamentos: alergiasMed.trim() || 'Ninguna',
+      alergiasComidas: alergiasCom.trim() || 'Ninguna',
+      lesiones: lesiones.trim() || 'Ninguna',
       nivel,
       objetivo: objetivo.trim(),
       dias: Number(dias),
@@ -60,11 +91,16 @@ export default function Entrenador({ clientes, actualizar, agregar, eliminar, ej
       medidas: []
     };
     agregar(nuevoCli);
-    setNombre('');
-    setGenero('Masculino');
-    setNivel('Principiante');
-    setObjetivo('');
-    setDias(3);
+    setNombre('Esteban Morales');
+    setCedula('1745678912');
+    setTelefono('0995554433');
+    setTelefonoEmergencia('0988899900');
+    setParentescoEmergencia('Padre');
+    setEnfermedades('Ninguna');
+    setAlergiasMed('Ninguna');
+    setAlergiasCom('Ninguna');
+    setLesiones('Ninguna');
+    setObjetivo('Bajar de peso');
     setErrorCliente('');
     setShowAddClientModal(false);
   }
@@ -78,6 +114,16 @@ export default function Entrenador({ clientes, actualizar, agregar, eliminar, ej
     actualizar(editingClient.id, {
       nombre: editNombre.trim(),
       genero: editGenero,
+      edad: Number(editEdad) || 25,
+      cedula: editCedula.trim(),
+      tipoSangre: editTipoSangre,
+      telefono: editTelefono.trim(),
+      telefonoEmergencia: editTelefonoEmergencia.trim(),
+      parentescoEmergencia: editParentescoEmergencia.trim(),
+      enfermedades: editEnfermedades.trim(),
+      alergiasMedicamentos: editAlergiasMed.trim(),
+      alergiasComidas: editAlergiasCom.trim(),
+      lesiones: editLesiones.trim(),
       objetivo: editObjetivo.trim()
     });
     setEditingClient(null);
@@ -98,6 +144,16 @@ export default function Entrenador({ clientes, actualizar, agregar, eliminar, ej
     setEditingClient(c);
     setEditNombre(c.nombre);
     setEditGenero(c.genero || 'Masculino');
+    setEditEdad(c.edad || 25);
+    setEditCedula(c.cedula || '');
+    setEditTipoSangre(c.tipoSangre || 'O+');
+    setEditTelefono(c.telefono || '');
+    setEditTelefonoEmergencia(c.telefonoEmergencia || '');
+    setEditParentescoEmergencia(c.parentescoEmergencia || '');
+    setEditEnfermedades(c.enfermedades || 'Ninguna');
+    setEditAlergiasMed(c.alergiasMedicamentos || 'Ninguna');
+    setEditAlergiasCom(c.alergiasComidas || 'Ninguna');
+    setEditLesiones(c.lesiones || 'Ninguna');
     setEditObjetivo(c.objetivo);
   }
 
@@ -157,7 +213,7 @@ export default function Entrenador({ clientes, actualizar, agregar, eliminar, ej
       <main>
         <button className="link" onClick={() => setSel(0)} style={{ marginBottom: '8px' }}>← Volver a clientes</button>
         <h2>{cliente.nombre}</h2>
-        <p className="muted">{cliente.genero || 'No especificado'} · {cliente.nivel} · {cliente.objetivo} · {cliente.dias || 3} días/sem</p>
+        <p className="muted">{cliente.genero || 'N/A'} · {cliente.edad ? `${cliente.edad} años · ` : ''}Telf: {cliente.telefono || 'N/A'} · Sangre: {cliente.tipoSangre || 'N/A'}</p>
         <Nav tabs={SUBS} actual={sub} onCambiar={setSub} clase="subtabs" />
         {contenido}
       </main>
@@ -179,7 +235,7 @@ export default function Entrenador({ clientes, actualizar, agregar, eliminar, ej
       <div className="card clic" key={c.id} onClick={() => { setSel(c.id); setSub('Progreso'); }}>
         <div className="fila">
           <div>
-            <strong>{c.nombre}</strong> <span className="muted" style={{ fontSize: '12px' }}>({c.genero || 'N/A'})</span>
+            <strong>{c.nombre}</strong> <span className="muted" style={{ fontSize: '12px' }}>({c.genero || 'N/A'}, {c.edad || '?'} años)</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span>{cambio}</span>
@@ -192,7 +248,7 @@ export default function Entrenador({ clientes, actualizar, agregar, eliminar, ej
             </button>
           </div>
         </div>
-        <small className="muted">{c.nivel} · {c.objetivo} · {c.dias || 3} días/sem</small>
+        <small className="muted">Telf: {c.telefono || 'N/A'} · Cédula: {c.cedula || 'N/A'} · Emergencia: {c.telefonoEmergencia || 'N/A'} ({c.parentescoEmergencia || 'Familiar'})</small>
       </div>
     );
   }
@@ -256,7 +312,7 @@ export default function Entrenador({ clientes, actualizar, agregar, eliminar, ej
           <div className="modal-card">
             <h3>Registrar nuevo cliente</h3>
             <form onSubmit={crearCliente}>
-              <label>Nombre del cliente</label>
+              <label>Nombre y Apellidos</label>
               <input placeholder="Ej: Carlos Pérez" value={nombre} onChange={(e) => setNombre(e.target.value)} />
               
               <label>Género</label>
@@ -265,6 +321,38 @@ export default function Entrenador({ clientes, actualizar, agregar, eliminar, ej
                 <option value="Femenino">Femenino</option>
                 <option value="Otro">Otro</option>
               </select>
+
+              <label>Edad</label>
+              <input type="number" min="10" max="100" value={edad} onChange={(e) => setEdad(e.target.value)} />
+
+              <label>Número de cédula</label>
+              <input placeholder="Ej: 1712345678" value={cedula} onChange={(e) => setCedula(e.target.value)} />
+
+              <label>Tipo de sangre</label>
+              <select value={tipoSangre} onChange={(e) => setTipoSangre(e.target.value)}>
+                {TIPOS_SANGRE.map(ts => <option key={ts} value={ts}>{ts}</option>)}
+              </select>
+
+              <label>Número de teléfono propio</label>
+              <input placeholder="Ej: 0991234567" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
+
+              <label>Número de teléfono de emergencia</label>
+              <input placeholder="Ej: 0987654321" value={telefonoEmergencia} onChange={(e) => setTelefonoEmergencia(e.target.value)} />
+
+              <label>Parentesco del contacto de emergencia</label>
+              <input placeholder="Ej: Padre, Madre, Cónyuge, Hermano/a" value={parentescoEmergencia} onChange={(e) => setParentescoEmergencia(e.target.value)} />
+
+              <label>Enfermedades (Diabetes, Hipotiroidismo, etc.)</label>
+              <input placeholder="Ej: Hipotiroidismo controlado" value={enfermedades} onChange={(e) => setEnfermedades(e.target.value)} />
+
+              <label>Alergias a medicamentos</label>
+              <input placeholder="Ej: Penicilina, Ibuprofeno" value={alergiasMed} onChange={(e) => setAlergiasMed(e.target.value)} />
+
+              <label>Alergias a comidas</label>
+              <input placeholder="Ej: Mariscos, Frutos secos, Lácteos" value={alergiasCom} onChange={(e) => setAlergiasCom(e.target.value)} />
+
+              <label>Lesiones previas (Zona y tipo: luxaciones, fracturas, etc.)</label>
+              <input placeholder="Ej: Rodilla derecha - Rotura parcial de ligamento" value={lesiones} onChange={(e) => setLesiones(e.target.value)} />
 
               <label>Nivel</label>
               <select value={nivel} onChange={(e) => setNivel(e.target.value)}>
@@ -387,6 +475,38 @@ export default function Entrenador({ clientes, actualizar, agregar, eliminar, ej
                 <option value="Otro">Otro</option>
               </select>
 
+              <label>Edad</label>
+              <input type="number" min="10" max="100" value={editEdad} onChange={(e) => setEditEdad(e.target.value)} />
+
+              <label>Número de cédula</label>
+              <input value={editCedula} onChange={(e) => setEditCedula(e.target.value)} />
+
+              <label>Tipo de sangre</label>
+              <select value={editTipoSangre} onChange={(e) => setEditTipoSangre(e.target.value)}>
+                {TIPOS_SANGRE.map(ts => <option key={ts} value={ts}>{ts}</option>)}
+              </select>
+
+              <label>Número de teléfono propio</label>
+              <input value={editTelefono} onChange={(e) => setEditTelefono(e.target.value)} />
+
+              <label>Número de teléfono de emergencia</label>
+              <input value={editTelefonoEmergencia} onChange={(e) => setEditTelefonoEmergencia(e.target.value)} />
+
+              <label>Parentesco del contacto de emergencia</label>
+              <input value={editParentescoEmergencia} onChange={(e) => setEditParentescoEmergencia(e.target.value)} />
+
+              <label>Enfermedades</label>
+              <input value={editEnfermedades} onChange={(e) => setEditEnfermedades(e.target.value)} />
+
+              <label>Alergias a medicamentos</label>
+              <input value={editAlergiasMed} onChange={(e) => setEditAlergiasMed(e.target.value)} />
+
+              <label>Alergias a comidas</label>
+              <input value={editAlergiasCom} onChange={(e) => setEditAlergiasCom(e.target.value)} />
+
+              <label>Lesiones previas</label>
+              <input value={editLesiones} onChange={(e) => setEditLesiones(e.target.value)} />
+
               <label>Objetivo</label>
               <input value={editObjetivo} onChange={(e) => setEditObjetivo(e.target.value)} />
 
@@ -435,7 +555,7 @@ export default function Entrenador({ clientes, actualizar, agregar, eliminar, ej
         </div>
       )}
 
-      <Nav tabs={TABS} actual={tab} onCambiar={setTab} />
+      <Nav tabs={TABS} actual={tab} onCambiar={setNavTab => setTab(setNavTab)} />
     </>
   );
 }

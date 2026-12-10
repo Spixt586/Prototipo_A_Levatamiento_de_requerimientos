@@ -8,7 +8,29 @@ import Perfil from './Perfil.jsx';
 export default function App() {
   const [clientes, setClientes] = useState(() => {
     const saved = localStorage.getItem('energy_gym_clientes');
-    return saved ? JSON.parse(saved) : clientesIniciales;
+    if (!saved) return clientesIniciales;
+    try {
+      const parsed = JSON.parse(saved);
+      return parsed.map((c, i) => {
+        const def = clientesIniciales[i] || clientesIniciales[0];
+        return {
+          ...def,
+          ...c,
+          edad: c.edad ?? def.edad ?? 28,
+          cedula: c.cedula || def.cedula || '1712345678',
+          tipoSangre: c.tipoSangre || def.tipoSangre || 'O+',
+          telefono: c.telefono || def.telefono || '0991234567',
+          telefonoEmergencia: c.telefonoEmergencia || def.telefonoEmergencia || '0987654321',
+          parentescoEmergencia: c.parentescoEmergencia || def.parentescoEmergencia || 'Familiar',
+          enfermedades: c.enfermedades || def.enfermedades || 'Ninguna',
+          alergiasMedicamentos: c.alergiasMedicamentos || def.alergiasMedicamentos || 'Ninguna',
+          alergiasComidas: c.alergiasComidas || def.alergiasComidas || 'Ninguna',
+          lesiones: c.lesiones || def.lesiones || 'Ninguna',
+        };
+      });
+    } catch {
+      return clientesIniciales;
+    }
   });
 
   const [ejercicios, setEjercicios] = useState(() => {

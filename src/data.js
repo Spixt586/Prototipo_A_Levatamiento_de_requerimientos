@@ -21,7 +21,10 @@ export const recetas = [
 
 export const clientes = [
   {
-    id: 1, nombre: 'Héctor', genero: 'Masculino', nivel: 'Principiante', objetivo: 'Bajar de peso', dias: 4,
+    id: 1, nombre: 'Héctor', genero: 'Masculino', edad: 32, cedula: '1712345678', tipoSangre: 'O+',
+    telefono: '0991234567', telefonoEmergencia: '0987654321', parentescoEmergencia: 'Cónyuge',
+    enfermedades: 'Ninguna', alergiasMedicamentos: 'Ninguna', alergiasComidas: 'Ninguna', lesiones: 'Hombro izquierdo - Tendinitis leve',
+    nivel: 'Principiante', objetivo: 'Bajar de peso', dias: 4,
     rutina: [
       { dia: 'Lunes', items: [{ ej: 1, series: 3, reps: 12 }, { ej: 2, series: 3, reps: 10 }, { ej: 4, series: 3, reps: 30 }] },
       { dia: 'Martes', items: [{ ej: 6, series: 1, reps: 30 }, { ej: 5, series: 3, reps: 12 }] },
@@ -37,7 +40,10 @@ export const clientes = [
     ],
   },
   {
-    id: 2, nombre: 'Camila', genero: 'Femenino', nivel: 'Intermedio', objetivo: 'Tonificar', dias: 3,
+    id: 2, nombre: 'Camila', genero: 'Femenino', edad: 26, cedula: '1723456789', tipoSangre: 'A+',
+    telefono: '0981112233', telefonoEmergencia: '0994445566', parentescoEmergencia: 'Madre',
+    enfermedades: 'Hipotiroidismo leve', alergiasMedicamentos: 'Penicilina', alergiasComidas: 'Lácteos', lesiones: 'Ninguna',
+    nivel: 'Intermedio', objetivo: 'Tonificar', dias: 3,
     rutina: [{ dia: 'Lunes', items: [{ ej: 5, series: 4, reps: 12 }, { ej: 7, series: 3, reps: 12 }] }],
     plan: { Desayuno: [2] },
     medidas: [
@@ -46,7 +52,10 @@ export const clientes = [
     ],
   },
   {
-    id: 3, nombre: 'Diego', genero: 'Masculino', nivel: 'Avanzado', objetivo: 'Ganar músculo', dias: 5,
+    id: 3, nombre: 'Diego', genero: 'Masculino', edad: 29, cedula: '1734567890', tipoSangre: 'B+',
+    telefono: '0977788990', telefonoEmergencia: '0961122334', parentescoEmergencia: 'Hermano',
+    enfermedades: 'Ninguna', alergiasMedicamentos: 'Ninguna', alergiasComidas: 'Frutos secos', lesiones: 'Rodilla derecha - Esguince de ligamento',
+    nivel: 'Avanzado', objetivo: 'Ganar músculo', dias: 5,
     rutina: [{ dia: 'Miércoles', items: [{ ej: 2, series: 5, reps: 5 }, { ej: 3, series: 4, reps: 8 }] }],
     plan: {},
     medidas: [
